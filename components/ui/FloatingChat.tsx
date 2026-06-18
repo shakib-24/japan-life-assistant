@@ -7,6 +7,10 @@ type Message = {
   text: string
 }
 
+const BTN = 56   // button size px (w-14)
+const GAP = 8    // gap between button and chat window
+const EDGE = 16  // min distance from screen edge
+
 export default function FloatingChat() {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
@@ -14,13 +18,80 @@ export default function FloatingChat() {
   ])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [pos, setPos] = useState({ x: 0, y: 0 })
+  const [mounted, setMounted] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
+  const hasDragged = useRef(false)
+  const offset = useRef({ x: 0, y: 0 })
+  const posRef = useRef({ x: 0, y: 0 })
 
   useEffect(() => {
-    if (open) {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }
+    const x = window.innerWidth - BTN - EDGE
+    const y = window.innerHeight - BTN - EDGE
+    posRef.current = { x, y }
+    setPos({ x, y })
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (open) bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, open])
+
+  useEffect(() => {
+    function onMouseMove(e: MouseEvent) {
+      if (!dragging.current) return
+      const x = Math.max(0, Math.min(window.innerWidth - BTN, e.clientX - offset.current.x))
+      const y = Math.max(0, Math.min(window.innerHeight - BTN, e.clientY - offset.current.y))
+      if (!hasDragged.current && (Math.abs(x - posRef.current.x) > 4 || Math.abs(y - posRef.current.y) > 4)) {
+        hasDragged.current = true
+      }
+      posRef.current = { x, y }
+      setPos({ x, y })
+    }
+    function onMouseUp() { dragging.current = false }
+
+    window.addEventListener('mousemove', onMouseMove)
+    window.addEventListener('mouseup', onMouseUp)
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove)
+      window.removeEventListener('mouseup', onMouseUp)
+    }
+  }, [])
+
+  useEffect(() => {
+    function onTouchMove(e: TouchEvent) {
+      if (!dragging.current) return
+      const t = e.touches[0]
+      const x = Math.max(0, Math.min(window.innerWidth - BTN, t.clientX - offset.current.x))
+      const y = Math.max(0, Math.min(window.innerHeight - BTN, t.clientY - offset.current.y))
+      if (!hasDragged.current && (Math.abs(x - posRef.current.x) > 4 || Math.abs(y - posRef.current.y) > 4)) {
+        hasDragged.current = true
+      }
+      posRef.current = { x, y }
+      setPos({ x, y })
+      e.preventDefault()
+    }
+    function onTouchEnd() { dragging.current = false }
+
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('touchend', onTouchEnd)
+    return () => {
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+    }
+  }, [])
+
+  function startDrag(clientX: number, clientY: number) {
+    dragging.current = true
+    hasDragged.current = false
+    offset.current = { x: clientX - posRef.current.x, y: clientY - posRef.current.y }
+  }
+
+  function handleClick() {
+    if (hasDragged.current) return
+    setOpen(prev => !prev)
+  }
 
   async function sendMessage() {
     const text = input.trim()
@@ -57,13 +128,26 @@ export default function FloatingChat() {
     }
   }
 
+  // Position chat window above or below the button, clamped to viewport
+  const chatW = 340
+  const showAbove = mounted && pos.y > 380
+  const chatLeft = mounted
+    ? Math.max(GAP, Math.min(pos.x, window.innerWidth - chatW - GAP))
+    : 0
+  const chatPlacement = mounted
+    ? (showAbove
+        ? { bottom: window.innerHeight - pos.y + GAP }
+        : { top: pos.y + BTN + GAP })
+    : { bottom: 96 }
+
   return (
     <>
       {/* Chat window */}
-      {open && (
-        <div className="fixed bottom-24 right-4 z-50 w-[340px] sm:w-[380px] bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden"
-          style={{ maxHeight: 'calc(100vh - 120px)' }}>
-
+      {open && mounted && (
+        <div
+          className="fixed z-50 w-[340px] bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden"
+          style={{ left: chatLeft, ...chatPlacement, maxHeight: 'calc(100vh - 120px)' }}
+        >
           {/* Header */}
           <div className="bg-red-600 px-4 py-3 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center gap-2">
@@ -150,11 +234,12 @@ export default function FloatingChat() {
 
       {/* Floating button */}
       <button
-        onClick={() => setOpen(prev => !prev)}
-        className={`fixed bottom-5 right-4 z-50 w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 ${
-          open
-            ? 'bg-gray-700 hover:bg-gray-800 rotate-0'
-            : 'bg-red-600 hover:bg-red-700 hover:scale-110'
+        onMouseDown={e => { e.preventDefault(); startDrag(e.clientX, e.clientY) }}
+        onTouchStart={e => startDrag(e.touches[0].clientX, e.touches[0].clientY)}
+        onClick={handleClick}
+        style={{ left: pos.x, top: pos.y, visibility: mounted ? 'visible' : 'hidden' }}
+        className={`fixed z-50 w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-colors duration-300 cursor-grab active:cursor-grabbing select-none touch-none ${
+          open ? 'bg-gray-700 hover:bg-gray-800' : 'bg-red-600 hover:bg-red-700'
         }`}
         aria-label="Toggle AI chat"
       >
