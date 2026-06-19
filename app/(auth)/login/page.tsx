@@ -14,7 +14,7 @@ function LoginContent() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: 'http://localhost:3000/auth/callback',
+        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://japan-life-assistant.vercel.app'}/auth/callback`,
         queryParams: {
           access_type: 'offline',
           prompt: 'consent',
