@@ -12,8 +12,11 @@ export async function GET(request: NextRequest) {
   console.log('[auth/callback] cookies:', request.cookies.getAll().map(c => c.name))
 
   if (error) {
-    console.error('[auth/callback] OAuth error from Supabase:', error)
-    return NextResponse.redirect(`${origin}/login?error=${error}`)
+    const desc = searchParams.get('error_description') ?? error
+    console.error('[auth/callback] OAuth error from Supabase:', error, desc)
+    return NextResponse.redirect(
+      `${origin}/login?error=${encodeURIComponent(desc)}`
+    )
   }
 
   if (code) {
@@ -36,9 +39,13 @@ export async function GET(request: NextRequest) {
     )
     const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
     if (!exchangeError) {
-      return NextResponse.redirect(`${origin}/checklist`)
+      return NextResponse.redirect(`${origin}/home`)
     }
+    console.error('[auth/callback] exchangeCodeForSession error:', exchangeError)
+    return NextResponse.redirect(
+      `${origin}/login?error=${encodeURIComponent(exchangeError.message)}`
+    )
   }
 
-  return NextResponse.redirect(`${origin}/login`)
+  return NextResponse.redirect(`${origin}/login?error=no_code`)
 }
