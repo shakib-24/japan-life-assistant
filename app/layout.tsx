@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import FloatingChat from "@/components/ui/FloatingChat";
 
 const geist = Geist({
   variable: "--font-geist-sans",
@@ -22,6 +23,7 @@ export default function RootLayout({
     <html lang="ja" className={`${geist.variable} h-full`}>
       <body className="min-h-full bg-[#000000] text-[#e7e9ea]">
         {children}
+        <FloatingChat />
         <Toaster
           position="bottom-center"
           toastOptions={{
