@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import FloatingChat from "@/components/ui/FloatingChat";
+import { Toaster } from "react-hot-toast";
 
 const geist = Geist({
   variable: "--font-geist-sans",
@@ -12,7 +10,7 @@ const geist = Geist({
 
 export const metadata: Metadata = {
   title: "Japan Life Assistant",
-  description: "Your First Guide to Life in Japan",
+  description: "Your Complete Guide to Life in Japan",
 };
 
 export default function RootLayout({
@@ -21,12 +19,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geist.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-gray-50">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
-        <FloatingChat />
+    <html lang="ja" className={`${geist.variable} h-full`}>
+      <body className="min-h-full bg-[#000000] text-[#e7e9ea]">
+        {children}
+        <Toaster
+          position="bottom-center"
+          toastOptions={{
+            style: {
+              background: "#16181c",
+              color: "#e7e9ea",
+              border: "1px solid #2f3336",
+            },
+          }}
+        />
       </body>
     </html>
   );
